@@ -1,0 +1,92 @@
+# Scale-up config (intended for a CUDA GPU). Documents how the SAME code path
+# runs a multi-billion-parameter VLM on a real preference corpus. Switch the
+# model id + bump batch sizes; nothing else changes.
+#
+# Recommended hardware: 1x A100/H100 (40GB+). On such hardware set dtype:
+# bfloat16 and raise per_device_train_batch_size.
+experiment: rcrlvlm-scale
+output_dir: outputs/rcrlvlm-scale
+seed: 0
+
+ablate_hpo: false
+ablate_judge_improve: false
+ablate_calibration: false
+
+model:
+  student_id: HuggingFaceTB/SmolVLM-2.2B-Instruct   # or Qwen/Qwen2.5-VL-3B-Instruct
+  judge_id: ""
+  separate_judge: true        # at scale, decouple judge to avoid collusion
+  dtype: bfloat16
+  device: auto
+  use_lora: true
+  lora_r: 32
+  lora_alpha: 64
+  lora_target_modules: ["q_proj", "k_proj", "v_proj", "o_proj"]
+  max_new_tokens: 128
+
+data:
+  dataset_id: HuggingFaceH4/rlaif-v_formatted
+  split: train
+  pool_size: 2000
+  eval_size: 200
+  image_max_side: 512
+  seed: 0
+  use_external_pairs: false
+  num_candidates: 4
+  gen_temperature: 0.9
+  gen_top_p: 0.95
+
+judge:
+  calibrate: true
+  shuffle_order: true
+  ensemble_prompts: 3
+  require_grounding: true
+  length_penalty: 0.1
+  score_scale: 10
+  margin_threshold: 1.0
+  max_pairs_per_round: 1000
+
+dpo:
+  learning_rate: 5.0e-6
+  beta: 0.1
+  label_smoothing: 0.0
+  loss_type: sigmoid
+  per_device_train_batch_size: 4
+  gradient_accumulation_steps: 8
+  num_train_epochs: 1.0
+  max_length: 2048
+  max_prompt_length: 1024
+  warmup_ratio: 0.1
+  max_grad_norm: 1.0
+  optim: adamw_torch
+
+judge_improve:
+  enabled: true
+  n_tasks: 500
+  consistency_filter: true
+  learning_rate: 5.0e-6
+  num_train_epochs: 1.0
+
+hpo:
+  enabled: true
+  backend: claude       # set to "claude" with ANTHROPIC_API_KEY for the LLM agent
+  lr_min: 1.0e-7
+  lr_max: 1.0e-4
+  beta_min: 0.01
+  beta_max: 0.5
+  kl_collapse_threshold: 50.0
+  target_reward_margin: 2.0
+
+loop:
+  max_rounds: 8
+  convergence_epsilon: 0.005
+  patience: 2
+  eval_every: 1
+  save_every: 1
+
+wandb:
+  enabled: true
+  project: rcrlvlm
+  entity: "samuelmayle-bhcc"
+  mode: online
+  run_name: ""

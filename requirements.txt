@@ -1,0 +1,14 @@
+# Core (versions this framework was developed/tested against)
+torch>=2.6
+transformers>=5.0
+trl>=1.5
+datasets>=3.0
+accelerate>=1.0
+peft>=0.14
+wandb>=0.18
+pillow>=10.0
+num2words>=0.5
+pyyaml>=6.0
+numpy>=1.26
+# Optional: LLM HPO agent backend
+anthropic>=0.40

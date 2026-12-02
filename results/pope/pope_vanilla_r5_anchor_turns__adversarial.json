@@ -1,0 +1,41 @@
+{
+  "metadata": {
+    "dataset": "lmms-lab/POPE",
+    "config": "configs/small.yaml",
+    "experiment": "rcrlvlm-small",
+    "model_id": "HuggingFaceTB/SmolVLM-500M-Instruct",
+    "adapter": "outputs/rcrlvlm-small-long/round_5/student",
+    "split": "adversarial",
+    "limit": 200,
+    "max_new_tokens": 8,
+    "n_evaluated": 200,
+    "n_skipped": 0,
+    "n_unparsed": 0
+  },
+  "overall": {
+    "n": 200,
+    "accuracy": 0.78,
+    "precision": 0.7916666666666666,
+    "recall": 0.76,
+    "f1": 0.7755102040816326,
+    "yes_ratio": 0.48,
+    "tp": 76,
+    "fp": 20,
+    "tn": 80,
+    "fn": 24
+  },
+  "per_category": {
+    "adversarial": {
+      "n": 200,
+      "accuracy": 0.78,
+      "precision": 0.7916666666666666,
+      "recall": 0.76,
+      "f1": 0.7755102040816326,
+      "yes_ratio": 0.48,
+      "tp": 76,
+      "fp": 20,
+      "tn": 80,
+      "fn": 24
+    }
+  }
+}

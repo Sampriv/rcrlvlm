@@ -1,0 +1,98 @@
+# SCALE-UP A/B (guarded arm). IDENTICAL to configs/scale_2b.yaml EXCEPT the
+# anchor-guard block below. Single-variable comparison at 2.2B.
+# NOTE on anchor_tol: it is an ABSOLUTE log-prob (nats) tolerance, so its right
+# value depends on the model's chosen_logprob noise floor, which differs by model
+# size. Calibrate it from the 2-round smoke run (configs/scale_2b_smoke.yaml):
+# set anchor_tol ~= the round-to-round |chosen_logprob| jitter observed while the
+# anchor is still healthy (at 500M that jitter was ~0.002, tol was 0.005).
+experiment: rcrlvlm-2b-guarded
+output_dir: outputs/rcrlvlm-2b-guarded
+seed: 0
+
+ablate_hpo: false
+ablate_judge_improve: false
+ablate_calibration: false
+
+model:
+  student_id: HuggingFaceTB/SmolVLM-Instruct
+  judge_id: ""
+  separate_judge: false
+  dtype: auto
+  device: auto
+  image_splitting: true
+  gradient_checkpointing: true
+  use_lora: true
+  lora_r: 16
+  lora_alpha: 32
+  lora_target_modules: ["q_proj", "k_proj", "v_proj", "o_proj"]
+  max_new_tokens: 128
+
+data:
+  dataset_id: HuggingFaceH4/rlaif-v_formatted
+  split: train
+  pool_size: 128
+  eval_size: 32
+  image_max_side: 512
+  seed: 0
+  use_external_pairs: false
+  num_candidates: 2
+  gen_temperature: 0.9
+  gen_top_p: 0.95
+
+judge:
+  calibrate: true
+  shuffle_order: true
+  ensemble_prompts: 2
+  require_grounding: true
+  length_penalty: 0.1
+  score_scale: 10
+  margin_threshold: 1.0
+  max_pairs_per_round: 64
+
+dpo:
+  learning_rate: 1.0e-4
+  beta: 0.1
+  label_smoothing: 0.0
+  loss_type: sigmoid
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 4
+  num_train_epochs: 2.0
+  max_length: 1536
+  max_prompt_length: 768
+  warmup_ratio: 0.0
+  max_grad_norm: 1.0
+  optim: adamw_torch
+
+judge_improve:
+  enabled: true
+  n_tasks: 16
+  consistency_filter: true
+  learning_rate: 5.0e-5
+  num_train_epochs: 1.0
+
+hpo:
+  enabled: true
+  backend: claude
+  lr_min: 1.0e-6
+  lr_max: 5.0e-4
+  beta_min: 0.01
+  beta_max: 0.5
+  kl_collapse_threshold: 50.0
+  target_reward_margin: 2.0
+  anchor_guard: true       # <<< the only difference vs scale_2b.yaml
+  anchor_tol: 0.005        # calibrate from the smoke run (see header note)
+  anchor_backoff: 0.7
+
+loop:
+  max_rounds: 12
+  convergence_epsilon: 0.01
+  patience: 4
+  eval_every: 1
+  save_every: 1
+
+wandb:
+  enabled: true
+  project: rcrlvlm
+  entity: "samuelmayle-bhcc"
+  mode: online
+  run_name: "rcrlvlm-2b-guarded-12r"

@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+outputs/
+wandb/
+.DS_Store
+*.log
+.ipynb_checkpoints/
+
+.env
+.rcrlvlm.env
+
+.knot/

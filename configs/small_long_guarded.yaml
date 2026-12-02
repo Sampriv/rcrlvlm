@@ -1,0 +1,94 @@
+# Anti-collapse A/B: identical to small_long.yaml EXCEPT hpo.anchor_guard=true.
+# The HPO agent now backs off beta (and freezes candidate escalation) whenever the
+# judge-INDEPENDENT anchor (eval/chosen_logprob) regresses below its best-so-far,
+# instead of cranking beta toward an unreachable target margin. Single-variable
+# comparison against outputs/rcrlvlm-small-long (the vanilla collapse curve).
+experiment: rcrlvlm-small-guarded
+output_dir: outputs/rcrlvlm-small-guarded
+seed: 0
+
+ablate_hpo: false
+ablate_judge_improve: false
+ablate_calibration: false
+
+model:
+  student_id: HuggingFaceTB/SmolVLM-500M-Instruct
+  judge_id: ""
+  separate_judge: false
+  dtype: float32
+  device: auto
+  use_lora: true
+  lora_r: 16
+  lora_alpha: 32
+  lora_target_modules: ["q_proj", "k_proj", "v_proj", "o_proj"]
+  max_new_tokens: 64
+
+data:
+  dataset_id: HuggingFaceH4/rlaif-v_formatted
+  split: train
+  pool_size: 24
+  eval_size: 8
+  image_max_side: 384
+  seed: 0
+  use_external_pairs: false
+  num_candidates: 2
+  gen_temperature: 0.9
+  gen_top_p: 0.95
+
+judge:
+  calibrate: true
+  shuffle_order: true
+  ensemble_prompts: 2
+  require_grounding: true
+  length_penalty: 0.1
+  score_scale: 10
+  margin_threshold: 1.0
+  max_pairs_per_round: 16
+
+dpo:
+  learning_rate: 1.0e-4
+  beta: 0.1
+  label_smoothing: 0.0
+  loss_type: sigmoid
+  per_device_train_batch_size: 1
+  gradient_accumulation_steps: 2
+  num_train_epochs: 2.0
+  max_length: 1024
+  max_prompt_length: 512
+  warmup_ratio: 0.0
+  max_grad_norm: 1.0
+  optim: adamw_torch
+
+judge_improve:
+  enabled: true
+  n_tasks: 8
+  consistency_filter: true
+  learning_rate: 5.0e-5
+  num_train_epochs: 1.0
+
+hpo:
+  enabled: true
+  backend: claude
+  lr_min: 1.0e-6
+  lr_max: 5.0e-4
+  beta_min: 0.01
+  beta_max: 0.5
+  kl_collapse_threshold: 50.0
+  target_reward_margin: 2.0
+  anchor_guard: true
+  anchor_tol: 0.005
+  anchor_backoff: 0.7
+
+loop:
+  max_rounds: 12
+  convergence_epsilon: 0.01
+  patience: 4
+  eval_every: 1
+  save_every: 1
+
+wandb:
+  enabled: true
+  project: rcrlvlm
+  entity: "samuelmayle-bhcc"
+  mode: online
+  run_name: "rcrlvlm-small-guarded-12r"

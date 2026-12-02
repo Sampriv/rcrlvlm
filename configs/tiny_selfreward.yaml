@@ -1,0 +1,91 @@
+# Tiny smoke-test config: SmolVLM-256M on a laptop (MPS/CPU).
+# Proves the full loop runs end-to-end and is repeatable. Minutes, not hours.
+experiment: rcrlvlm-tiny-selfreward
+output_dir: outputs/rcrlvlm-tiny-selfreward
+seed: 0
+
+ablate_hpo: false
+ablate_judge_improve: false
+ablate_calibration: false
+
+model:
+  student_id: HuggingFaceTB/SmolVLM-256M-Instruct
+  judge_id: ""
+  separate_judge: false
+  dtype: float32
+  device: auto
+  use_lora: true
+  lora_r: 8
+  lora_alpha: 16
+  lora_target_modules: ["q_proj", "k_proj", "v_proj", "o_proj"]
+  max_new_tokens: 32
+
+data:
+  dataset_id: HuggingFaceH4/rlaif-v_formatted
+  split: train
+  pool_size: 12
+  eval_size: 4
+  image_max_side: 256
+  seed: 0
+  # Laptop-safe default: use RLAIF-V's own chosen/rejected pairs (NO candidate
+  # generation). This keeps the machine responsive. Flip to false (or use
+  # configs/tiny_selfreward.yaml) to exercise the full self-reward curation path.
+  use_external_pairs: false
+  num_candidates: 3
+  gen_temperature: 0.9
+  gen_top_p: 0.95
+
+judge:
+  calibrate: true
+  shuffle_order: true
+  ensemble_prompts: 1       # single judge prompt for speed on CPU/MPS
+  require_grounding: true
+  length_penalty: 0.0
+  score_scale: 10
+  margin_threshold: 1.0
+  max_pairs_per_round: 8
+
+dpo:
+  learning_rate: 2.0e-4
+  beta: 0.1
+  label_smoothing: 0.0
+  loss_type: sigmoid
+  per_device_train_batch_size: 1
+  gradient_accumulation_steps: 1
+  num_train_epochs: 3.0
+  max_length: 768
+  max_prompt_length: 512
+  warmup_ratio: 0.0
+  max_grad_norm: 1.0
+  optim: adamw_torch
+
+judge_improve:
+  enabled: true
+  n_tasks: 4
+  consistency_filter: true
+  learning_rate: 5.0e-5
+  num_train_epochs: 1.0
+
+hpo:
+  enabled: true
+  backend: rule
+  lr_min: 1.0e-6
+  lr_max: 5.0e-4
+  beta_min: 0.01
+  beta_max: 0.5
+  kl_collapse_threshold: 50.0
+  target_reward_margin: 2.0
+
+loop:
+  max_rounds: 2
+  convergence_epsilon: 0.01
+  patience: 2
+  eval_every: 1
+  save_every: 1
+
+wandb:
+  enabled: true
+  project: rcrlvlm
+  entity: "samuelmayle-bhcc"
+  mode: online
+  run_name: ""
